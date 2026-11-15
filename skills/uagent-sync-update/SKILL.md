@@ -30,6 +30,7 @@ User asks to update/upgrade opencode or Codex extensions, skills, MCP tools, or 
    ```
    node <uagent-sync>/dist/cli.js update --target-agent codex --dry-run
    ```
+   Report each independently installed Skill's read-only upstream inspection separately from the planned update commands: show installed and candidate versions/revisions, whether a change was confirmed, and failures or unknowns. An unsupported source or failed lookup is not evidence of being current. Other component categories that only have a plan remain explicitly uninspected. Preview does not install extensions or rewrite their installation locks.
 
 2. **Real update**:
    ```

@@ -8,7 +8,7 @@ import OpencodeSyncPlugin from "../dist/plugin.js";
 
 describe("updateExtensions", () => {
   // 保留旧报告中逐项 skills/add 步骤的兼容识别；当前更新路径只运行已安装的 Skills CLI。
-  const isSkillStep = (s: { name: string }) => s.name === "skills" || s.name.startsWith("skills/add:");
+  const isSkillStep = (s: { name: string }) => s.name === "skills" || s.name.startsWith("skills/") || s.name.startsWith("skills/add:");
   const writeCloneFixture = (args: string[]): string => {
     const checkout = args.at(-1);
     assert.ok(checkout, "git clone must include a destination");
@@ -18,7 +18,7 @@ describe("updateExtensions", () => {
   };
 
   let tmpRoot: string;
-  let env: { pluginCache: string; configDir: string; syncDir: string; codexHome?: string; installedUvTools?: string[]; installedOpencode?: boolean; installedSkills?: boolean };
+  let env: { agentsHome?: string; pluginCache: string; configDir: string; syncDir: string; codexHome?: string; installedUvTools?: string[]; installedOpencode?: boolean; installedSkills?: boolean };
   let oldWorkspaceEnv: string | undefined;
 
   const runtimeFixture = (file: string, args: string[]) => {
@@ -37,6 +37,7 @@ describe("updateExtensions", () => {
   beforeEach(() => {
     tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "update-test-"));
     env = {
+      agentsHome: path.join(tmpRoot, "agents"),
       pluginCache: path.join(tmpRoot, "packages"),
       codexHome: path.join(tmpRoot, "codex"),
       configDir: path.join(tmpRoot, "config"),
@@ -68,10 +69,10 @@ describe("updateExtensions", () => {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
   });
 
-  it("dry-run returns skipped steps without executing any command", async () => {
+  it("dry-run skips writes and explicitly reports unknown skill inventory", async () => {
     const report = await updateExtensions({ dryRun: true, env });
     assert.ok(report.steps.length >= 4, "should cover at least 4 default components");
-    assert.ok(report.steps.every((s) => s.status === "skipped"), "dry-run must not execute");
+    assert.ok(report.steps.every((s) => s.status === "skipped" || (isSkillStep(s) && s.status === "warning")), "dry-run must not execute writes");
     assert.ok(report.steps.some((s) => s.name.startsWith("plugins/")), "plugins component present");
     assert.ok(report.steps.some((s) => isSkillStep(s)), "skills component present");
     assert.ok(report.steps.some((s) => s.name.startsWith("mcp(uv)/")), "uv mcp component present");
@@ -80,9 +81,9 @@ describe("updateExtensions", () => {
     assert.ok(report.steps.some((s) => s.name.startsWith("cli(uv)/")), "cli(uv) component present");
     assert.ok(report.steps.some((s) => s.name.startsWith("sync/")), "sync component present");
     assert.ok(report.steps.some((s) => s.name === "config-deps"), "config-deps component present");
-    assert.equal(report.summary.skipped, report.steps.length);
+    assert.equal(report.summary.skipped, report.steps.length - 1);
     assert.equal(report.summary.error, 0);
-    assert.equal(report.summary.warning, 0);
+    assert.equal(report.summary.warning, 1);
   });
 
   it("does not plan codebase-memory-mcp for default or MCP-only updates", async () => {
@@ -104,9 +105,9 @@ describe("updateExtensions", () => {
     await updateExtensions({ components: ["skills"], dryRun: true, env, onProgress: (ev) => events.push(ev) });
     assert.ok(events.some((e) => e.type === "plan"), "plan event emitted");
     assert.ok(events.some((e) => e.type === "step-start" && isSkillStep(e)), "step-start emitted");
-    assert.ok(events.some((e) => e.type === "step-end" && isSkillStep(e) && e.status === "skipped"), "step-end emitted");
+    assert.ok(events.some((e) => e.type === "step-end" && isSkillStep(e) && e.status === "warning"), "step-end emitted");
     assert.ok(events.some((e) => e.type === "done"), "done emitted");
-    assert.ok(!events.some((e) => e.type === "output"), "no output in dry-run");
+    assert.ok(events.some((e) => e.type === "output" && e.line.includes("unknown")), "read-only preview output explains unknown inventory");
   });
 
   it("respects explicit components filter", async () => {

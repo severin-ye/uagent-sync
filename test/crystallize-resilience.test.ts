@@ -67,7 +67,8 @@ test("generation failure reports partial progress; retry and repeat reuse the ev
     assert.equal(final.entries.length, 1);
     assert.equal(final.entries[0].id, initial.entries[0].id);
     assert.equal(fs.readFileSync(path.join(f.stateDir, "workspace-state.json"), "utf8"), stateBefore);
-    assert.equal(f.run("codex", ["--event-id", "a-new-installation"]).status, 0);
+    const nextEvent = f.run("codex", ["--event-id", "a-new-installation"]);
+    assert.equal(nextEvent.status, 0, nextEvent.stdout + nextEvent.stderr);
     assert.equal(JSON.parse(fs.readFileSync(logFile, "utf8")).entries.length, 2);
   } finally { fs.rmSync(f.root, { recursive: true, force: true }); }
 });

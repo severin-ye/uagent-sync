@@ -42,7 +42,16 @@ function atomicJson(file: string, value: unknown): void {
   const temporary = `${file}.${process.pid}.tmp`;
   try {
     fs.writeFileSync(temporary, text);
-    fs.renameSync(temporary, file);
+    // Windows sharing conflicts can briefly refuse replacement of an existing
+    // journal. Keep its old bytes intact; never unlink it to force a write.
+    for (let attempt = 0; ; attempt++) {
+      try { fs.renameSync(temporary, file); break; }
+      catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (attempt >= 4 || (code !== "EPERM" && code !== "EBUSY")) throw error;
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20 * 2 ** attempt);
+      }
+    }
   } finally { if (fs.existsSync(temporary)) fs.unlinkSync(temporary); }
 }
 

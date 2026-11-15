@@ -202,3 +202,50 @@ test("interrupted preparation without an artifact manifest resumes and seals man
   assert.deepEqual(f.bytes(), prepared);
   assert.equal(f.processCalls(), 0);
 });
+
+for (const code of ["EPERM", "EBUSY"]) {
+  test(`atomic journal replacement recovers from transient ${code} without removing the old file`, t => {
+    const f = fixture(t);
+    f.save();
+    const { artifacts: _artifacts, ...incomplete } = f.journal;
+    f.write(journalPath, JSON.stringify(incomplete, null, 2));
+    const oldJournal = JSON.stringify(incomplete, null, 2);
+    const rename = fs.renameSync;
+    let blocked = 0;
+    t.mock.method(fs, "renameSync", (from: fs.PathLike, to: fs.PathLike) => {
+      if (path.basename(String(to)) === "crystallize-operation.json" && blocked < 2) {
+        blocked++;
+        assert.equal(fs.readFileSync(to, "utf8"), oldJournal);
+        throw Object.assign(new Error("synthetic file sharing conflict"), { code });
+      }
+      rename(from, to);
+    });
+    syncBuiltinESMExports();
+    const prepared = prepareCrystallize(f.input);
+    assert.equal(blocked, 2);
+    assert.equal(prepared.entryId, "legacy-entry");
+    assert.equal(prepareCrystallize(f.input).reused, true);
+    assert.equal(f.processCalls(), 0);
+  });
+}
+
+for (const code of ["EPERM", "EACCES"]) {
+  test(`atomic journal replacement preserves existing bytes on persistent ${code}`, t => {
+    const f = fixture(t);
+    f.save();
+    const { artifacts: _artifacts, ...incomplete } = f.journal;
+    f.write(journalPath, JSON.stringify(incomplete, null, 2));
+    const before = f.bytes();
+    let attempts = 0;
+    t.mock.method(fs, "renameSync", () => {
+      attempts++;
+      throw Object.assign(new Error("synthetic persistent refusal"), { code });
+    });
+    syncBuiltinESMExports();
+    assert.throws(() => prepareCrystallize(f.input), /synthetic persistent refusal/);
+    assert.ok(attempts >= 1 && attempts <= 5, "replacement attempts must remain bounded");
+    if (code === "EACCES") assert.equal(attempts, 1, "permission errors are not retried");
+    assert.deepEqual(f.bytes(), before, "old files and history must survive, with no temporary leftovers");
+    assert.equal(f.processCalls(), 0);
+  });
+}

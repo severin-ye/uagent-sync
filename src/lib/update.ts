@@ -12,6 +12,7 @@
  * 执行方式：spawn 流式执行（非 execSync），每行输出经 onProgress 实时可见；
  * 每步记录前后版本对比与耗时；报告可存档（archiveUpdateReport）。
  */
+import { createSkillsPreviewFetch, previewInstalledSkills, type SkillsPreviewFetch, type SkillUpdatePreview } from "./skills-update-preview.js";
 import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -65,6 +66,8 @@ export interface UpdateReport {
   steps: UpdateStep[];
   summary: { ok: number; warning: number; error: number; skipped: number };
   text: string;
+  skillsPreview?: SkillUpdatePreview[];
+  previewCoverage?: { checked: string[]; notChecked: string[] };
   extensionConflicts?: { status: "ok" | "warning" | "error"; pending: number; drift: number; message?: string };
 }
 
@@ -240,12 +243,13 @@ export interface UpdateOptions {
   executeCommand?: UpdateCommandExecutor;
   /** Injectable protocol adapter; never starts a real server in fixture tests. */
   pluginRpcFactory?: PluginRpcFactory;
+  skillsPreviewFetch?: SkillsPreviewFetch;
   /**
    * 环境注入（测试用）：覆盖插件缓存目录与 config 目录。
    * 默认取 ~/.cache/opencode/packages 与 ~/.config/opencode——在 CI/干净环境不可用，
    * 测试通过注入临时目录获得确定性。
    */
-  env?: { pluginCache?: string; configDir?: string; syncDir?: string; codexHome?: string; installedUvTools?: string[]; installedOpencode?: boolean; installedSkills?: boolean };
+  env?: { agentsHome?: string; pluginCache?: string; configDir?: string; syncDir?: string; codexHome?: string; installedUvTools?: string[]; installedOpencode?: boolean; installedSkills?: boolean };
 }
 
 function displayCommand(file: string, args: string[]): string {
@@ -469,6 +473,7 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
   const configDir = options.env?.configDir ?? CONFIG_DIR;
   const timestamp = new Date().toISOString();
   const steps: UpdateStep[] = [];
+  let skillsPreview: SkillUpdatePreview[] | undefined;
 
   const emit = (event: UpdateProgress) => onProgress(event);
   const endStep = (
@@ -498,6 +503,7 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
     alwaysRun?: boolean;
     run?: (onLine: (line: string) => void) => Promise<SpawnResult>;
     remoteResult?: RemoteUpdateResult;
+    preview?: SkillUpdatePreview;
   }[] = [];
   const addCommand = (name: string, file: string, args: string[], cwd?: string, timeoutMs = COMMAND_TIMEOUT_MS) => {
     planned.push({ name, file, args, command: displayCommand(file, args), cwd, timeoutMs });
@@ -551,7 +557,11 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
   } else if (targetAgent !== "codex" && selected.has("plugins")) {
     addSkipped("plugins", "bun add <installed-plugin>@latest --no-save", "OpenCode plugin cache is absent; update does not install missing plugins");
   }
-  if (selected.has("skills")) {
+  if (selected.has("skills") && dryRun) {
+    const token = options.skillsPreviewFetch ? undefined : await resolveGithubToken();
+    skillsPreview = await previewInstalledSkills(options.env?.agentsHome ?? path.join(os.homedir(), ".agents"), options.skillsPreviewFetch ?? createSkillsPreviewFetch(token));
+    for (const item of skillsPreview) planned.push({ name: `skills/${item.name}`, command: "read installed skill metadata + GitHub upstream metadata", preview: item });
+  } else if (selected.has("skills")) {
     const installed = options.env?.installedSkills ?? isSkillsCliInstalled(process.env);
     if (installed) addCommand("skills", "skills", ["update", "-g"], undefined, 120_000);
     else addSkipped("skills", "skills update -g", "Skills CLI is not installed; update does not install missing components");
@@ -750,6 +760,21 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
       endStep(step, startedAt, "skipped", p.skipReason);
       continue;
     }
+    if (p.preview) {
+      const item = p.preview;
+      const labels = { "update-available": "有更新 / update available", "version-match": "版本号一致，内容未比对 / version matches; contents not compared", unknown: "无法确认 / unknown", warning: "查询失败 / warning" };
+      const treeComparison = item.current?.startsWith("tree:") && item.latest?.startsWith("tree:");
+      const label = treeComparison
+        ? item.outcome === "update-available" ? "登记的源码目录修订有变化（非正式版本发布） / source revision changed"
+          : item.outcome === "version-match" ? "登记的源码目录修订一致（未核对本地修改） / source revision matches"
+            : labels[item.outcome]
+        : labels[item.outcome];
+      const detail = `${item.current ?? "unknown"} → ${item.latest ?? "unknown"}: ${label}; ${item.evidence.join("; ")}`;
+      step.evidence = item.evidence;
+      emit({ type: "output", name: p.name, line: detail });
+      endStep(step, startedAt, item.outcome === "unknown" || item.outcome === "warning" ? "warning" : "ok", detail, item.current, item.latest);
+      continue;
+    }
     if (dryRun) {
       endStep(step, startedAt, "skipped", `[dry-run] would run in ${p.cwd || "cwd"}`);
       continue;
@@ -826,10 +851,13 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
     }
   } catch (error) { extensionConflicts = { status: "error", pending: 0, drift: 0, message: String(error) }; }
 
+  const previewCoverage = dryRun ? { checked: skillsPreview ? ["skills"] : [], notChecked: [...selected].filter(component => component !== "skills") } : undefined;
+  if (previewCoverage) emit({ type: "output", name: "preview/coverage", line: `版本查询 / version checks: ${previewCoverage.checked.join(", ") || "none"}; 未检查 / not checked: ${previewCoverage.notChecked.join(", ") || "none"}` });
   const lines = [
     t("lib.updateReportTitle", { dryRun: dryRun ? t("lib.updateReportDryRun") : "" }),
     t("lib.updateReportTime", { time: timestamp }),
     t("lib.updateReportResult", { ok: summary.ok, warning: summary.warning, error: summary.error, skipped: summary.skipped }),
+    ...(previewCoverage ? [`版本查询 / version checks: ${previewCoverage.checked.join(", ") || "none"}; 未检查 / not checked: ${previewCoverage.notChecked.join(", ") || "none"}`] : []),
     "",
     ...steps.map((s) => {
       const icon = s.status === "ok" ? "✅" : s.status === "warning" ? "⚠️" : s.status === "error" ? "❌" : "⏭️";
@@ -840,11 +868,11 @@ export async function updateExtensions(options: UpdateOptions = {}): Promise<Upd
       return [`### ${icon} ${s.name} (${Math.round(s.durationMs / 1000)}s)`, `  \`${s.command}\``, `  ${s.detail}${ver}${evidence}`].join("\n");
     }),
     "",
-    t("lib.updateReportFooter"),
+    dryRun ? "只读预览：没有执行更新或安装。Read-only preview: no updates or installations executed." : t("lib.updateReportFooter"),
   ];
   if (extensionConflicts?.message) lines.push("", `### Codex extension governance`, `  ${extensionConflicts.message}`);
 
-  const report: UpdateReport = { timestamp, dryRun, targetAgent, components: [...selected], steps, summary, text: lines.join("\n"), extensionConflicts };
+  const report: UpdateReport = { timestamp, dryRun, targetAgent, components: [...selected], steps, summary, text: lines.join("\n"), extensionConflicts, ...(dryRun ? { skillsPreview, previewCoverage } : {}) };
   emit({ type: "done", summary });
   return report;
 }

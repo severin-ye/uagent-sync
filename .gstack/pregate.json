@@ -1,0 +1,3 @@
+{
+  "runner": "node --import tsx --test --test-concurrency=1 {files}"
+}

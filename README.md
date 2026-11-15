@@ -94,6 +94,8 @@ The V1 audit ledger `usync-dotfiles/agents/codex/policies/extension-conflicts.js
 
 ### Explain the last update
 
+“U同步，先预览更新” performs read-only upstream inspection for independently installed Skills, reporting current/candidate versions or source revisions and explicit changed/current/unknown outcomes. Categories with only an action plan remain visibly uninspected. Preview never installs extensions or rewrites Skill locks; an error-free plan is not proof that everything is current.
+
 Say **“U同步，讲讲这次更新”** (also “U同步，整理更新说明” / “U同步，这次更新了什么”). The existing [update Skill](skills/uagent-sync-update/SKILL.md) reads recorded update evidence and compares old/new Skill and plugin sources, then gives a concise summary and a complete itemized report with source paths. This explanation does not run an update or reinstall. Version-only, documentation-only, unchanged refreshes, failures and unknowns stay separate; missing old sources are disclosed. See the [evidence workflow](skills/uagent-sync-update/references/update-explanation.md). This is an agent instruction, not a new CLI subcommand.
 
 ### First backup

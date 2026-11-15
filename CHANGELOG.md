@@ -10,6 +10,10 @@
 
 ## [3.1.0] - Unreleased candidate
 
+- Repair Skills dry-run inspection: compare installed entries with read-only upstream evidence and report per-item current/candidate versions or revisions, explicit uncertainty, and inspection coverage. Planning an update no longer stands in for detecting one. No other extension is installed by preview. This repairs the existing preview expectation (Z); the unreleased batch remains 3.1.0 under its existing Y classification.
+
+- Retry brief EPERM/EBUSY conflicts when atomically replacing crystallize records, with at most five attempts and 300 ms total backoff. Persistent failures preserve the previous record and clean up the temporary file; permission failures remain immediate. Full-regression diagnostics reproduced the Windows sharing failure before this repair.
+
 - Add “U同步，讲讲这次更新” and explanation aliases to the existing update Skill. The read-only branch compares recorded old/new Skills and plugin evidence and produces an itemized user-facing report, separating semantic changes, documentation/version edits, unchanged refreshes and unknowns. No new CLI command, independent Skill, version bump or npm release.
 
 - Include installed Codex remote plugins in the existing plugins update component. Preserve original remote IDs across duplicate names, skip disabled/local/host-managed entries, retain safe local rollback bytes, and verify identity, versions, bundled Skills and fresh-process discovery. An explicit cache-backup busy error permits at most one recovery/retry of a strictly attributable idle Windows MCP tree; uncertain or active processes remain errors. Same-version reinstalls report current/refreshed. Dry-run never installs or stops processes. This remains the unreleased 3.1.0 candidate.

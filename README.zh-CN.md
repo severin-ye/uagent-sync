@@ -94,6 +94,8 @@ V1 审计账本 `usync-dotfiles/agents/codex/policies/extension-conflicts.json` 
 
 ### 讲讲这次更新
 
+“U同步，先预览更新”会只读检查独立Skills的上游变化，逐项显示本地与候选版本或源修订，并明确区分有变化、一致和未能确认；其他类别若仅列出动作计划，会标明尚未检查新版。预览不安装扩展、不改写Skills安装锁；“计划步骤无错误”不等于“全部组件已经最新”。
+
 说 **“U同步，讲讲这次更新”** 即可，也支持“U同步，整理更新说明”“U同步，这次更新了什么”。既有 [update Skill](skills/uagent-sync-update/SKILL.md) 会找到最近一次真实更新的证据，比较旧新 Skills 与插件，给出简短摘要和带来源路径的完整逐项报告。此口令只整理说明，不再次更新或重装；功能变化、修复、文档/版本变化、内容未变的刷新及失败/未知分别说明，缺旧版证据如实标注。详见[证据与整理流程](skills/uagent-sync-update/references/update-explanation.md)。这是给 Agent 的指令入口，不是新 CLI 子命令。
 
 ### 首次备份
