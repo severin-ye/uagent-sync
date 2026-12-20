@@ -1,6 +1,7 @@
 {
   "name": "uagent-sync",
   "version": "3.1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "description": "Cross-device agent workspace sync for OpenCode, Codex, and DeepSeek Harness",
   "type": "module",
   "main": "dist/plugin.js",

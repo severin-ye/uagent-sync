@@ -35,7 +35,7 @@
     "restore",
     "workspace"
   ],
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": "https://github.com/severin-ye/uagent-sync",
   "dependencies": {
     "@deepseek-ai/schemastery": "*",

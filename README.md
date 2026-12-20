@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Node.js-24.16%20tested-brightgreen?style=flat-square" alt="Node.js 24.16 tested">
   <img src="https://img.shields.io/github/actions/workflow/status/severin-ye/uagent-sync/ci.yml?style=flat-square&label=CI" alt="CI">
   <img src="https://img.shields.io/github/v/release/severin-ye/uagent-sync?style=flat-square&color=blue" alt="Release">
-  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT">
+  <img src="https://img.shields.io/badge/license-MITNC--1.0-green?style=flat-square" alt="MITNC-1.0">
   <a href="./README.zh-CN.md"><img src="https://img.shields.io/badge/简体中文-切换语言-blue?style=flat-square" alt="中文"></a>
 </p>
 
@@ -333,7 +333,7 @@ PRs welcome. Test-first: new features ship with tests, bug fixes ship with a fai
 
 ## License
 
-MIT © 2026 uagent-sync contributors
+Severin Ye's original code is available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). This source-available license permits commercial use except by Anthropic and other excluded parties. Third-party material retains its original terms.
 
 ---
 

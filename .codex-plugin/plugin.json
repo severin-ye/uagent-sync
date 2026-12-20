@@ -7,7 +7,7 @@
   },
   "homepage": "https://github.com/severin-ye/uagent-sync",
   "repository": "https://github.com/severin-ye/uagent-sync",
-  "license": "MIT",
+  "license": "LicenseRef-MITNC-1.0",
   "keywords": [
     "sync",
     "backup",

@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/Node.js-24.16%20tested-brightgreen?style=flat-square" alt="Node.js 24.16 tested">
   <img src="https://img.shields.io/github/actions/workflow/status/severin-ye/uagent-sync/ci.yml?style=flat-square&label=CI" alt="CI">
   <img src="https://img.shields.io/github/v/release/severin-ye/uagent-sync?style=flat-square&color=blue" alt="Release">
-  <img src="https://img.shields.io/badge/license-MIT-green?style=flat-square" alt="MIT">
+  <img src="https://img.shields.io/badge/license-MITNC--1.0-green?style=flat-square" alt="MITNC-1.0">
   <a href="./README.md"><img src="https://img.shields.io/badge/English-Switch%20Language-blue?style=flat-square" alt="English"></a>
 </p>
 
@@ -343,7 +343,7 @@ CI 门禁（GitHub Actions，Windows，Node 22.22.2/24.19.0）：构建、单元
 
 ## 许可证
 
-MIT © 2026 uagent-sync contributors
+Severin Ye 的原创代码采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE)。该源码可用许可允许商用，Anthropic 等协议列明的主体除外。第三方内容沿用原许可。
 
 ---
 
