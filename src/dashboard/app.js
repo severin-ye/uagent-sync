@@ -52,6 +52,7 @@ function showTab(state, tab) {
   state.migrationTab = ANALYSIS_TABS.includes(tab) ? tab : "overlap";
   document.querySelectorAll("[data-migration-tab]").forEach((element) => {
     const active = element.dataset.migrationTab === state.migrationTab; element.classList.toggle("active", active); element.setAttribute("aria-selected", String(active));
+    element.tabIndex = active ? 0 : -1;
   });
   document.querySelectorAll("[data-analysis-panel]").forEach((element) => { element.hidden = element.dataset.analysisPanel !== state.migrationTab; });
 }
@@ -248,6 +249,17 @@ export function startDashboard() {
   $("#analysis-verify")?.addEventListener("click", () => verify(state));
   $("#refresh")?.addEventListener("click", () => refresh(state));
   $("#theme-toggle")?.addEventListener("click", () => { state.theme = state.theme === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = state.theme; });
+  document.querySelector(".analysis-tabs").addEventListener("keydown", (event) => {
+    const tabs = [...document.querySelectorAll("[data-migration-tab]:not([hidden]):enabled")];
+    const index = tabs.indexOf(event.target);
+    if (index < 0) return;
+    const next = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 }[event.key];
+    if (next === undefined) return;
+    event.preventDefault();
+    const tab = tabs[(next + tabs.length) % tabs.length];
+    tab.focus();
+    tab.click();
+  });
   window.addEventListener("uagent:language-change", () => { showRoute(state, state.route, state.migrationTab); if (state.inventory) renderInventory(state, state.inventory); renderAnalysis(state); });
   renderScope(state); refresh(state);
   return { state, router, refresh: () => refresh(state), startAnalysis: () => startAnalysis(state) };

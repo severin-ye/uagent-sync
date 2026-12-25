@@ -52,6 +52,15 @@ describe("dashboard browser workflow", () => {
     assert.equal((await responsePromise).status(), 200);
     await page.locator("#analysis-summary").waitFor({ state: "visible" });
 
+    await page.setViewportSize({ width: 360, height: 620 });
+    await page.focus("#tab-overlap");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator("#tab-coverage").getAttribute("aria-selected"), "true");
+    assert.ok(await page.isVisible("#theme-toggle"));
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "tab-coverage");
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await page.keyboard.press("Home");
+    assert.equal(await page.locator("#tab-overlap").getAttribute("aria-selected"), "true");
     await page.click("#tab-coverage");
     assert.ok(await page.locator("#analysis-coverage .analysis-result-row").count() > 0);
     await page.click("#tab-compatibility");
